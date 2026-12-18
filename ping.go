@@ -413,23 +413,17 @@ func (p *Pinger) recvICMP(
 }
 
 func (p *Pinger) processPacket(recv *packet) error {
-	var bytes []byte
 	var proto int
 	if p.ipv4 {
-		if p.network == "ip" {
-			bytes = ipv4Payload(recv.bytes)
-		} else {
-			bytes = recv.bytes
-		}
 		proto = protocolICMP
 	} else {
-		bytes = recv.bytes
 		proto = protocolIPv6ICMP
 	}
 
 	var m *icmp.Message
 	var err error
-	if m, err = icmp.ParseMessage(proto, bytes[:recv.nbytes]); err != nil {
+	// Go already strips the IPv4 header on Linux: parse the received bytes as they are
+	if m, err = icmp.ParseMessage(proto, recv.bytes[:recv.nbytes]); err != nil {
 		return fmt.Errorf("Error parsing icmp message")
 	}
 
@@ -536,14 +530,6 @@ func byteSliceOfSize(n int) []byte {
 	}
 
 	return b
-}
-
-func ipv4Payload(b []byte) []byte {
-	if len(b) < ipv4.HeaderLen {
-		return b
-	}
-	hdrlen := int(b[0]&0x0f) << 2
-	return b[hdrlen:]
 }
 
 func bytesToTime(b []byte) time.Time {
